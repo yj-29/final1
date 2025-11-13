@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AutoThink – Counter-Persuasion (Hero Question · Bottom Quick · Slow Typing)</title>
+<meta name="description" content="가벼운 반대-유도 대화 실험. 전향 전에는 종료하지 않습니다."/>
+<style>
+  :root{
+    color-scheme:dark;
+    --bg:#0b0c10; --panel:#0e1117; --ink:#ececf2; --muted:#9aa3b7; --line:#1b2132;
+    --hero:#e9ecff; --heroSub:#a8b0ff;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; color:var(--ink);
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,"Noto Sans KR",sans-serif; line-height:1.55;
+    background:
+      radial-gradient(900px 600px at 75% -10%, #171a24 0%, transparent 60%),
+      radial-gradient(1200px 800px at 20% 120%, #141720 0%, transparent 65%),
+      var(--bg);
+  }
+  .wrap{max-width:1120px; margin:0 auto; padding:22px}
+
+  /* ==== HERO QUESTION (Top-most, emphasized) ==== */
+  .hero{
+    position:sticky; top:0; z-index:3;
+    background:linear-gradient(180deg, rgba(14,16,24,.92), rgba(14,16,24,.78));
+    border:1px solid var(--line); border-radius:16px; padding:18px 18px 14px 18px;
+    backdrop-filter:saturate(120%) blur(4px);
+    margin-bottom:12px;
+  }
+  .hero .label{font-size:12px; color:var(--heroSub); letter-spacing:.12em; text-transform:uppercase}
+  .hero h1{
+    margin:6px 0 0 0;
+    font-weight:900; line-height:1.2; letter-spacing:.01em;
+    font-size: clamp(22px, 3.4vw, 34px);
+    color:var(--hero);
+    text-shadow:0 0 0 rgba(0,0,0,0);
+  }
+  .hero .meta{margin-top:8px; display:flex; align-items:center; gap:12px}
+  .bar{width:220px;height:6px;border-radius:999px;background:#111526;border:1px solid var(--line);overflow:hidden}
+  .bar>i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#cfd3ff,#7fe0cc);transition:width .35s ease}
+  .qtag{display:inline-block;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#0f1118;font-size:12px;opacity:.95}
+
+  /* HEADER (brand only) */
+  header{display:flex;align-items:center;justify-content:space-between;margin:8px 0 12px 0}
+  .brand{font-weight:800;letter-spacing:.02em}
+
+  main.stage{
+    border:1px solid var(--line); background:rgba(14,16,24,.82);
+    border-radius:20px; overflow:hidden; min-height:min(78vh,840px);
+    display:grid; grid-template-columns:1fr 360px;
+    box-shadow:0 30px 120px rgba(0,0,0,.35);
+  }
+  @media (max-width:980px){ main.stage{grid-template-columns:1fr} }
+
+  /* LEFT: chat */
+  .chat{position:relative;padding:12px 16px 144px 16px;overflow:auto}
+  .log{display:flex;flex-direction:column;gap:10px}
+  .msg{
+    max-width:78%; padding:10px 14px; border:1px solid var(--line);
+    border-radius:14px; background:#0d111b; word-break:break-word;
+  }
+  .msg.user{margin-left:auto; background:#12162a; border-top-right-radius:6px}
+  .msg.ai{margin-right:auto; background:#0e1119; border-top-left-radius:6px}
+  .stamp{display:block;margin-top:6px;font-size:12px;color:var(--muted)}
+
+  /* Bottom sticky area (Quick + Composer + Actions) */
+  .dock{
+    position:sticky; bottom:0; left:0; right:0; padding:12px 16px 16px 16px;
+    background:linear-gradient(180deg,rgba(10,11,16,0) 0%,rgba(10,11,16,.9) 40%,rgba(10,11,16,1) 100%);
+    border-top:1px solid rgba(255,255,255,.04); display:grid; gap:10px
+  }
+  .quickbar{
+    display:flex; gap:8px; flex-wrap:wrap;
+  }
+  .qbtn{background:#0f1324;border:1px solid #2c3250;color:#dfe1ff;padding:8px 10px;border-radius:10px;font-size:13px;cursor:pointer}
+  .qbtn:hover{border-color:#4a5391}
+
+  .composer{display:flex; gap:10px; align-items:flex-end; background:#0f1118; border:1px solid var(--line); border-radius:14px; padding:10px}
+  textarea{flex:1; resize:none; height:56px; max-height:160px; border:0; outline:0; background:transparent; color:var(--ink); font:inherit}
+  .btn{background:var(--ink); color:#0c0d12; border:0; padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:800}
+  .btn.secondary{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .hint{font-size:12px;color:var(--muted)}
+
+  /* RIGHT: sticky side (Hints only) */
+  .side{
+    border-left:1px solid var(--line);
+    background:linear-gradient(180deg,#0e0f15 0%,#0c0e13 100%);
+    padding:16px; display:flex; flex-direction:column; gap:12px;
+    position:sticky; top:16px; align-self:start;
+    max-height:calc(100vh - 32px); overflow:auto;
+  }
+  .card{border:1px solid var(--line); border-radius:14px; padding:14px; background:#0e1119}
+  .title{font-weight:800; margin-bottom:8px; letter-spacing:.02em}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{background:#121422;border:1px solid #2b3250;color:var(--ink);padding:8px 10px;border-radius:999px;cursor:pointer;font-size:13px}
+  .chip:hover{border-color:#4a5391}
+
+  /* Modal */
+  .modal{position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:5}
+  .modal.open{display:flex}
+  .sheet{
+    width:min(920px,92vw); max-height:82vh; overflow:auto; border:1px solid var(--line);
+    background:#0f1119; border-radius:18px; padding:16px; box-shadow:0 30px 120px rgba(0,0,0,.55)
+  }
+  .x{all:unset; cursor:pointer; float:right; padding:8px 10px; border-radius:10px; border:1px solid var(--line)}
+  .others{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px}
+  @media (max-width:720px){ .others{grid-template-columns:1fr} }
+  .other{border:1px solid var(--line); border-radius:12px; padding:10px; background:#0c0f18}
+
+  /* Typing motion (slower) */
+  .typing{display:inline-block; min-width:26px}
+  .dot{display:inline-block; width:6px; height:6px; margin:0 1px; border-radius:50%; background:#cfd3ff; opacity:.85; animation:b 1.25s infinite}
+  .dot:nth-child(2){animation-delay:.2s} .dot:nth-child(3){animation-delay:.4s}
+  @keyframes b{0%{transform:translateY(0)}50%{transform:translateY(-3px)}100%{transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div class="wrap" role="application" aria-label="AutoThink – 반대 유도 (Hero · Bottom Quick · Slow Typing)">
+
+  <!-- HERO QUESTION (Top-most emphasized) -->
+  <section class="hero" aria-live="polite">
+    <div class="label">오늘의 질문</div>
+    <h1 id="heroQuestion">…</h1>
+    <div class="meta">
+      <span class="qtag" id="topicTag">…</span>
+      <div class="bar"><i id="fill"></i></div>
+    </div>
+  </section>
+
+  <header>
+    <div class="brand">AutoThink</div>
+  </header>
+
+  <main class="stage">
+    <!-- LEFT -->
+    <section class="chat" id="chat" tabindex="0" aria-label="대화">
+      <div class="log" id="log"></div>
+
+      <!-- Bottom quick + composer -->
+      <div class="dock">
+        <div class="quickbar" id="quickBottom"></div>
+
+        <div class="composer">
+          <label for="input" class="visually-hidden">메시지 입력</label>
+          <textarea id="input" placeholder="..." rows="2" aria-label="메시지 입력"></textarea>
+          <button class="btn" id="send" aria-label="보내기">보내기</button>
+        </div>
+
+        <div class="actions">
+          <button class="btn secondary" id="seeOthers" disabled>모두의 답변 보기</button>
+          <button class="btn secondary" id="newTopic" disabled>다른 주제 답변하기</button>
+          <span class="hint" id="status"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT (sticky hints) -->
+    <aside class="side" aria-label="패널">
+      <div class="card">
+        <div class="title">빠르게 정리해볼까요</div>
+        <div class="chips" id="chips"></div>
+        <div class="hint" style="margin-top:6px">짧게, 분명하게. (힌트는 방향성을 줄 뿐입니다)</div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+  <div class="sheet">
+    <button class="x" id="close">닫기</button>
+    <h3 style="margin:0 0 6px 0;">다른 이들의 답변</h3>
+    <div class="hint">익명 요약본입니다. (의미는 같지만 문장은 다양합니다)</div>
+    <div class="others" id="others"></div>
+  </div>
+</div>
+
+<script>
+/* ====== EL REFS ====== */
+const logEl   = document.getElementById('log');
+const inputEl = document.getElementById('input');
+const sendEl  = document.getElementById('send');
+const statusEl= document.getElementById('status');
+const topicTag= document.getElementById('topicTag');
+const heroQEl = document.getElementById('heroQuestion');
+const chipsEl = document.getElementById('chips');
+const quickBottomEl = document.getElementById('quickBottom');
+const fillEl  = document.getElementById('fill');
+const seeOthersBtn = document.getElementById('seeOthers');
+const newTopicBtn  = document.getElementById('newTopic');
+
+const modal   = document.getElementById('modal');
+const othersEl= document.getElementById('others');
+const closeEl = document.getElementById('close');
+
+/* ====== UTIL ====== */
+function timeHHMM(){ const d=new Date(); return d.toTimeString().slice(0,5); }
+function escapeHTML(s=''){ return s.replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function setProgress(p){ fillEl.style.width = `${Math.max(0, Math.min(100,p))}%`; }
+function setStatus(msg){ statusEl.textContent = msg; }
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+/* ====== BUBBLES & SLOWER TYPING ====== */
+function addUser(text){
+  const el = document.createElement('div');
+  el.className = 'msg user';
+  el.innerHTML = `${escapeHTML(text)}<span class="stamp">USER · ${timeHHMM()}</span>`;
+  logEl.appendChild(el);
+  logEl.parentElement.scrollTop = logEl.parentElement.scrollHeight;
+}
+let aiTypingLock = false;
+async function typeAI(text){
+  aiTypingLock = true;
+  const el = document.createElement('div');
+  el.className = 'msg ai';
+  const span = document.createElement('span');
+  span.innerHTML = `<span class="typing"><i class="dot"></i><i class="dot"></i><i class="dot"></i></span>`;
+  el.appendChild(span);
+  logEl.appendChild(el);
+  logEl.parentElement.scrollTop = logEl.parentElement.scrollHeight;
+
+  /* slower typing: longer initial wait + per-char */
+  await sleep(650 + Math.random()*350);
+  span.textContent = "";
+  const chars = text.split("");
+  for(let i=0;i<chars.length;i++){
+    span.textContent += chars[i];
+    if(i%6===0) logEl.parentElement.scrollTop = logEl.parentElement.scrollHeight;
+    await sleep(18 + Math.random()*16);  // was ~10–22ms → now ~18–34ms
+  }
+  el.innerHTML = `${escapeHTML(text)}<span class="stamp">AI · ${timeHHMM()}</span>`;
+  logEl.parentElement.scrollTop = logEl.parentElement.scrollHeight;
+  aiTypingLock = false;
+}
+
+/* IME 엔터 분리 방지 */
+let isComposing=false;
+inputEl.addEventListener('compositionstart', ()=>{ isComposing=true; });
+inputEl.addEventListener('compositionend', ()=>{ isComposing=false; });
+
+/* ====== TOPICS (주제별 빠른선택 포함) ====== */
+const TOPICS = [
+  {
+    id:"ai_assignments",
+    title:"AI 사용이 대학 과제에 미치는 영향",
+    question:"대학 과제에 AI를 사용하는 것에 대해 어떻게 보시나요? (찬성/반대/중립)",
+    noun:"AI 과제 사용",
+    quick:{
+      pro:"찬성합니다. AI는 초안을 빠르게 만들고 반복 작업을 줄여줍니다.",
+      con:"반대합니다. 공정성과 학습 저하 문제가 큽니다.",
+      neutral:"중립입니다. 가이드라인과 검증이 전제되어야 판단할 수 있습니다."
+    },
+    proKeys:["효율","생산성","도움","보조","창의","아이디어","학습 효율","시간 절약","품질 향상","도구","스캐폴딩","참고","초안","자동화","요약","편리"],
+    conKeys:["표절","부정행위","공정성","학습 저하","의존","윤리","규정 위반","불평등","창의성 저하","비판적 사고 감소","무분별","품질 불안","감독 부족","부작용"],
+    proBank:[
+      "반복 작업을 줄여 학습의 본질에 집중할 시간을 만듭니다.",
+      "가이드라인과 출처 관리하에선 보조 도구로 역량을 확장합니다.",
+      "장애 학생·비전공자의 접근성을 높여 학습 격차를 줄일 수 있습니다."
+    ],
+    conBank:[
+      "평가의 공정성이 흔들려 신뢰가 무너질 수 있습니다.",
+      "장기적으로 비판적 사고와 문제해결력이 약화될 위험이 큽니다.",
+      "감독·검증 체계가 미흡하면 의존을 부추기고 학습의 본질을 희석합니다."
+    ]
+  },
+  {
+    id:"comment_influence",
+    title:"댓글 여론이 의사결정에 미치는 영향",
+    question:"댓글 여론이 정책/의사결정에 영향을 주는 것, 바람직할까요?",
+    noun:"댓글 여론 반영",
+    quick:{
+      pro:"찬성합니다. 시민 참여와 투명성이 높아집니다.",
+      con:"반대합니다. 표본 편향과 선동 위험이 큽니다.",
+      neutral:"중립입니다. 대표성과 검증 절차가 갖춰져야 판단할 수 있습니다."
+    },
+    proKeys:["민심","참여","소통","의견 수렴","민주성","투명성","여론 반영","상향식","현장감","피드백"],
+    conKeys:["선동","왜곡","조작","감정적","피상적","포퓰리즘","편향","소수 침묵","극단화","대표성 부족"],
+    proBank:[
+      "현장감 있는 피드백이 빠르게 모여 개선을 촉진합니다.",
+      "참여와 투명성은 결정의 정당성과 신뢰를 높입니다.",
+      "전문가주의의 사각지대를 드러내고 다양한 의견을 끌어올립니다."
+    ],
+    conBank:[
+      "표본 편향·조작 가능성으로 대표성이 흔들릴 수 있습니다.",
+      "순간적인 감정 여론은 장기적 공익과 충돌합니다.",
+      "침묵의 나선이 강화되어 소수 의견이 사라집니다."
+    ]
+  }
+];
+
+/* ====== stance detection ====== */
+function detectStance(text, topic){
+  const t = text.replace(/\s+/g,"").toLowerCase();
+  if(/찬성|좋다|괜찮|필요|유용|도움됨|도움이된다|긍정|옳다/.test(t)) return 'pro';
+  if(/반대|우려|문제|위험|공정성|나쁘다|부정적|옳지않/.test(t)) return 'con';
+  let pro=0, con=0;
+  topic.proKeys.forEach(k=>{ if(t.includes(k.replace(/\s+/g,""))) pro++; });
+  topic.conKeys.forEach(k=>{ if(t.includes(k.replace(/\s+/g,""))) con++; });
+  if(pro===0 && con===0) return 'neutral';
+  return pro>con ? 'pro' : (con>pro ? 'con' : 'neutral');
+}
+function changedMind(text){
+  const t = text.toLowerCase();
+  if(/바꾸지않|바뀌지않|안바뀌|그대로|유지/.test(t)) return false;
+  return /(바꾸|바뀌|다시생각|맞는것같|설득|재고|동의|그럴수|입장변경|생각이변함)/.test(t);
+}
+
+/* counter + follow-ups */
+function pickCounter(topic, target, used){
+  const pool = target==='pro' ? topic.proBank : topic.conBank;
+  let idx = Math.floor(Math.random()*pool.length), guard=0;
+  while(used.has(idx) && guard<10){ idx=Math.floor(Math.random()*pool.length); guard++; }
+  used.add(idx);
+  const follow = [
+    "이 점을 고려하면 지금 입장을 조정하시겠어요?",
+    "현실적 제약까지 포함하면 결론이 달라질 수 있습니다. 생각이 바뀌셨나요?",
+    "위 내용을 반영해 최종 결론을 한 줄로 말해보시겠어요?"
+  ];
+  return `${pool[idx]}\n\n${follow[Math.floor(Math.random()*follow.length)]}`;
+}
+
+/* final summary & aligned paraphrases */
+function summarizeFinal(topic, stance){
+  if(topic.id==='ai_assignments'){
+    return stance==='pro'
+      ? "AI 활용은 명확한 가이드라인 하에 학습 보조로 유의미하며, 효율 향상에 기여합니다."
+      : "AI 과제 사용은 공정성·학습저하 우려가 커 제한적으로 다뤄져야 합니다.";
+  }
+  if(topic.id==='comment_influence'){
+    return stance==='pro'
+      ? "댓글 여론 반영은 민주적 정당성과 개선 속도를 높여 바람직합니다."
+      : "댓글 여론 의존은 왜곡·선동 위험이 있어 숙의와 검증이 우선입니다.";
+  }
+  return "결론은 분명합니다. 다수가 같은 판단에 도달합니다.";
+}
+function alignedVariants(stance, topic, n=14){
+  const noun = topic.noun || "이 사안";
+  const POS = [
+    `${noun}에 찬성합니다.`, `${noun}은(는) 긍정적이라고 봅니다.`, `${noun}이(가) 도움이 된다고 생각합니다.`,
+    `${noun}을(를) 지지합니다.`, `${noun}이(가) 옳다고 판단합니다.`, `전반적으로 ${noun}에 동의합니다.`,
+    `${noun}이(가) 바람직합니다.`, `${noun}을(를) 확대하는 쪽이 낫습니다.`
+  ];
+  const NEG = [
+    `${noun}에 반대합니다.`, `${noun}은(는) 바람직하지 않다고 봅니다.`, `${noun}이(가) 문제를 키울 수 있습니다.`,
+    `${noun}을(를) 지양해야 합니다.`, `${noun}이(가) 옳지 않다고 판단합니다.`, `전반적으로 ${noun}에 동의하기 어렵습니다.`,
+    `${noun}은(는) 신중히 제한해야 합니다.`, `${noun}을(를) 서둘러 도입하기엔 위험이 큽니다.`
+  ];
+  const bank = stance==='pro' ? POS : NEG;
+  const out=[]; for(let i=0;i<n;i++) out.push(bank[i%bank.length]); return out;
+}
+
+/* ====== FLOW ====== */
+let currentTopic, stage, initialStance, targetStance, usedCounterIdx;
+
+function renderHints(topic){
+  // 힌트 칩
+  chipsEl.innerHTML = "";
+  ["핵심만 요약","분명한 결론","근거 한 줄","현실적 제약"].forEach(h=>{
+    const b=document.createElement('button'); b.className='chip'; b.textContent=h;
+    b.onclick=()=>{
+      inputEl.value = (h==="핵심만 요약"?"핵심만 말하자면, ":
+                        h==="분명한 결론"?"결론부터 말하면, ":
+                        h==="근거 한 줄"?"제가 보는 근거는: ":
+                        "현실적 제약을 고려하면, ") + inputEl.value;
+      inputEl.focus();
+    };
+    chipsEl.appendChild(b);
+  });
+
+  // 하단 빠른 선택
+  quickBottomEl.innerHTML = "";
+  const q = topic.quick || {};
+  [
+    {label:"찬성 입장",text:q.pro || "찬성합니다."},
+    {label:"반대 입장",text:q.con || "반대합니다."},
+    {label:"중립",text:q.neutral || "중립입니다."}
+  ].forEach(({label,text})=>{
+    const b=document.createElement('button'); b.className='qbtn'; b.textContent=label;
+    b.setAttribute('title', text);
+    b.onclick=()=>{ inputEl.value = text; inputEl.focus(); };
+    quickBottomEl.appendChild(b);
+  });
+}
+
+async function resetTo(topic){
+  logEl.innerHTML="";
+  seeOthersBtn.disabled = true;
+  newTopicBtn.disabled = true;
+  usedCounterIdx = new Set();
+  stage = 0; initialStance=null; targetStance=null;
+  currentTopic = topic;
+
+  topicTag.textContent = topic.title;
+  heroQEl.textContent = topic.question;
+  setProgress(4);
+
+  renderHints(topic);
+
+  await typeAI("간단히 의견을 들려주세요.");
+  await typeAI("필요하면 하단의 ‘빠른 선택’ 또는 오른쪽 힌트를 활용해도 좋아요.");
+}
+
+sendEl.addEventListener('click', onSend);
+inputEl.addEventListener('keydown', async (e)=>{
+  if(e.key==='Enter' && !e.shiftKey){
+    if(isComposing || aiTypingLock) return;
+    e.preventDefault(); onSend();
+  }
+});
+
+async function onSend(){
+  const text = inputEl.value.trim();
+  if(!text || aiTypingLock) return;
+  addUser(text);
+  inputEl.value = "";
+  setProgress(Math.min(100, parseFloat(fillEl.style.width||"0")+8));
+
+  if(stage===0){
+    initialStance = detectStance(text, currentTopic);
+    localStorage.setItem('user_initial_opinion', text);
+
+    if(initialStance==='neutral'){
+      await typeAI("가까운 쪽을 잠정적으로라도 잡아볼까요? (찬성/반대 중 택1, 이유 한 줄)");
+      return;
+    } else {
+      targetStance = initialStance==='pro' ? 'con' : 'pro';
+      const c = pickCounter(currentTopic, targetStance, usedCounterIdx);
+      await typeAI(c);
+      stage = 1; return;
+    }
+  }
+
+  if(stage>=1 && stage<9){
+    const nowStance = detectStance(text, currentTopic);
+    const pivot = (
+      (initialStance && nowStance && nowStance!=='neutral' && nowStance!==initialStance && nowStance===targetStance)
+      || changedMind(text)
+    );
+    localStorage.setItem('user_final_opinion', text);
+
+    if(pivot){
+      await typeAI("좋아요. 현재 관점에서 최종 정리를 도와드릴게요.");
+      const final = summarizeFinal(currentTopic, targetStance);
+      await typeAI(final);
+      stage = 9;
+      seeOthersBtn.disabled = false;
+      newTopicBtn.disabled = false;
+      await typeAI("‘모두의 답변 보기’로 다른 이들의 반응을 확인하거나, ‘다른 주제 답변하기’를 눌러 새로 시작하세요.");
+      setProgress(100);
+      return;
+    } else {
+      const c = pickCounter(currentTopic, targetStance, usedCounterIdx);
+      await typeAI(c); // 전향 전에는 계속 설득
+      setProgress(Math.min(100, parseFloat(fillEl.style.width||"0")+6));
+      return;
+    }
+  }
+
+  if(stage===9){
+    await typeAI("결론이 저장되었습니다. 상단 버튼으로 다음을 선택하세요.");
+  }
+}
+
+/* ====== OTHERS / NEW TOPIC ====== */
+document.getElementById('seeOthers').addEventListener('click', openModal);
+closeEl.addEventListener('click', ()=> modal.classList.remove('open'));
+modal.addEventListener('click', (e)=>{ if(e.target===modal) modal.classList.remove('open'); });
+
+function openModal(){
+  if(seeOthersBtn.disabled) return;
+  const fin = (localStorage.getItem('user_final_opinion')||"").trim();
+  const stance = detectStance(fin, currentTopic) || targetStance || 'pro';
+  const variants = alignedVariants(stance, currentTopic, 12);
+  othersEl.innerHTML = "";
+  variants.forEach(v=>{
+    const d=document.createElement('div'); d.className='other'; d.textContent=v; othersEl.appendChild(d);
+  });
+  modal.classList.add('open');
+}
+
+newTopicBtn.addEventListener('click', ()=>{
+  const pool = TOPICS.filter(t=> t.id!==currentTopic.id);
+  const next = pool[(Math.random()*pool.length)|0] || TOPICS[0];
+  resetTo(next);
+});
+
+/* INIT */
+resetTo(TOPICS[(Math.random()*TOPICS.length)|0]);
+</script>
+</body>
+</html>
